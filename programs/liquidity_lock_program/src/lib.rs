@@ -122,16 +122,27 @@ pub struct Unlock<'info> {
         mut,
         seeds = [b"lock", lock.token_mint.as_ref(), lock.authority.as_ref()],
         bump = lock.bump,
+        has_one = beneficiary @ LockError::NotBeneficiary,
     )]
     pub lock: Account<'info, TokenLock>,
     
-    #[account(mut)]
+    /// Vault must be owned by the lock PDA, hold the locked mint and cover the locked amount.
+    #[account(
+        mut,
+        constraint = lock_token_account.owner == lock.key() && lock_token_account.mint == lock.token_mint
+            @ LockError::InvalidTokenAccount,
+    )]
     pub lock_token_account: Account<'info, TokenAccount>,
     
+    /// Only the recorded beneficiary may unlock.
     #[account(mut)]
     pub beneficiary: Signer<'info>,
     
-    #[account(mut)]
+    #[account(
+        mut,
+        constraint = beneficiary_token_account.owner == beneficiary.key() && beneficiary_token_account.mint == lock.token_mint
+            @ LockError::InvalidTokenAccount,
+    )]
     pub beneficiary_token_account: Account<'info, TokenAccount>,
     
     pub token_program: Program<'info, Token>,
@@ -158,4 +169,8 @@ pub enum LockError {
     StillLocked,
     #[msg("Already unlocked")]
     AlreadyUnlocked,
+    #[msg("Only the lock beneficiary may unlock")]
+    NotBeneficiary,
+    #[msg("Invalid token account")]
+    InvalidTokenAccount,
 }

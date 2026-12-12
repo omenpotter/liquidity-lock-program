@@ -44,3 +44,6 @@ create-token.ts
 !package.json
 !tsconfig.json
 !program-metadata.json
+
+# Program keypairs
+*-keypair.json
